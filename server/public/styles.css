@@ -1,0 +1,46 @@
+:root {
+  --bg: #12141a; --panel: #1a1d26; --ink: #e8eaf0; --muted: #9aa3b2;
+  --accent: #6ea8fe; --warn: #e5837a; --line: #2a2f3d;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 24px; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; }
+input, select, button {
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 11px; font: inherit;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.warn:hover { border-color: var(--warn); color: var(--warn); }
+.cards { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; }
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px 18px; min-width: 150px;
+}
+.card .value { font-size: 24px; font-variant-numeric: tabular-nums; }
+.card .label { color: var(--muted); font-size: 13px; }
+.panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 18px; margin-bottom: 18px;
+}
+.panel.danger { border-color: #3a2b2b; }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px; align-items: center; }
+.bar .track { background: #23283a; border-radius: 4px; height: 10px; overflow: hidden; }
+.bar .fill { background: var(--accent); height: 100%; }
+.bar .amount { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+td.when { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.empty { color: var(--muted); padding: 8px 0; }
+@media (max-width: 620px) {
+  .bar { grid-template-columns: 110px 1fr auto; }
+  table { font-size: 13px; }
+}
