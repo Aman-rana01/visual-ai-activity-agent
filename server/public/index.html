@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visual AI Activity Agent</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Activity</h1>
+    <div class="controls">
+      <input id="token" type="password" placeholder="Ingest token" autocomplete="off">
+      <select id="range">
+        <option value="1">Last 24 hours</option>
+        <option value="7" selected>Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="0">All time</option>
+      </select>
+      <button id="refresh">Refresh</button>
+    </div>
+  </header>
+
+  <section id="totals" class="cards"></section>
+
+  <section class="panel">
+    <h2>Time by category</h2>
+    <div id="categories" class="bars"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Time by site</h2>
+    <div id="origins" class="bars"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Timeline</h2>
+    <table id="timeline">
+      <thead>
+        <tr><th>When</th><th>Activity</th><th>Category</th><th>Site</th><th>Dwell</th><th>By</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="panel danger">
+    <h2>Your data</h2>
+    <p>Everything above is stored on this machine only. You can take it or delete it.</p>
+    <div class="controls">
+      <button id="export-json">Export JSON</button>
+      <button id="export-csv">Export CSV</button>
+      <button id="purge-old" class="warn">Delete older than 30 days</button>
+      <button id="purge-all" class="warn">Delete everything</button>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
