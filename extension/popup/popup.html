@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <h1>Visual AI Activity Agent</h1>
+
+  <div class="row">
+    <span>Monitoring is <span id="state" class="state off">off</span></span>
+    <button id="toggle" class="primary">Turn on</button>
+  </div>
+
+  <div class="stats">
+    <div>Captures this hour: <span id="captures">0</span></div>
+    <div>Queued uploads: <span id="queued">0</span></div>
+    <div>Last capture: <span id="last">never</span></div>
+  </div>
+
+  <div class="row">
+    <a id="dashboard" href="#" target="_blank" rel="noreferrer">Open dashboard</a>
+    <a id="options" href="#">Settings</a>
+  </div>
+
+  <p class="notice">
+    While monitoring is on, this extension takes periodic screenshots of the active tab,
+    masks password and sensitive fields, and sends them to your own local server for
+    description. Nothing is captured while this is off, in incognito windows, or on
+    blocklisted sites.
+  </p>
+
+  <script src="popup.js"></script>
+</body>
+</html>
