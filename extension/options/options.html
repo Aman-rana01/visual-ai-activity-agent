@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Activity Agent settings</title>
+  <link rel="stylesheet" href="../popup/popup.css">
+  <style>
+    body { width: auto; max-width: 640px; padding: 24px; }
+    label { display: block; margin: 14px 0 4px; font-size: 13px; color: #9aa3b2; }
+    input[type="text"], input[type="password"], input[type="number"], textarea {
+      width: 100%; background: #1d2029; color: inherit;
+      border: 1px solid #333a4a; border-radius: 6px; padding: 8px; font: inherit;
+    }
+    textarea { min-height: 160px; font-family: ui-monospace, monospace; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    #saved { color: #7ac89a; margin-left: 10px; }
+    code { color: #cbd2e0; }
+  </style>
+</head>
+<body>
+  <h1>Settings</h1>
+
+  <label for="backendUrl">Backend URL</label>
+  <input id="backendUrl" type="text" placeholder="http://127.0.0.1:8787">
+
+  <label for="ingestToken">Ingest token (must match INGEST_TOKEN on the server)</label>
+  <input id="ingestToken" type="password" autocomplete="off">
+
+  <div class="grid">
+    <div>
+      <label for="minIntervalMs">Minimum ms between captures</label>
+      <input id="minIntervalMs" type="number" min="1000" step="1000">
+    </div>
+    <div>
+      <label for="dwellThresholdMs">Dwell threshold (ms)</label>
+      <input id="dwellThresholdMs" type="number" min="10000" step="10000">
+    </div>
+    <div>
+      <label for="mutationThreshold">DOM mutation threshold</label>
+      <input id="mutationThreshold" type="number" min="1">
+    </div>
+    <div>
+      <label for="maxCapturesPerHour">Max captures per hour</label>
+      <input id="maxCapturesPerHour" type="number" min="1" max="240">
+    </div>
+  </div>
+
+  <label for="blocklist">
+    Blocklist &mdash; one pattern per line (hostname, <code>*.suffix</code>, or <code>/path</code>)
+  </label>
+  <textarea id="blocklist" spellcheck="false"></textarea>
+
+  <p>
+    <button id="save" class="primary">Save</button>
+    <button id="reset">Restore defaults</button>
+    <span id="saved" hidden>Saved</span>
+  </p>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

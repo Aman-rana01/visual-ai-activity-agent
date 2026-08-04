@@ -1,0 +1,22 @@
+body {
+  width: 300px; margin: 0; padding: 14px;
+  font: 14px/1.45 ui-sans-serif, system-ui, sans-serif;
+  background: #16181f; color: #e8eaf0;
+}
+h1 { font-size: 15px; margin: 0 0 10px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; }
+.state { font-weight: 600; }
+.state.on { color: #e5837a; }
+.state.off { color: #9aa3b2; }
+button {
+  background: #232733; color: inherit; border: 1px solid #333a4a;
+  border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer;
+}
+button:hover { border-color: #6ea8fe; }
+button.primary { border-color: #6ea8fe; color: #6ea8fe; }
+.stats { color: #9aa3b2; font-size: 13px; }
+.notice {
+  background: #1d2029; border: 1px solid #2c3243; border-radius: 6px;
+  padding: 10px; color: #9aa3b2; font-size: 12.5px; margin-top: 12px;
+}
+a { color: #6ea8fe; }
