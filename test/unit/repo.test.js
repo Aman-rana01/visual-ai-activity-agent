@@ -116,4 +116,22 @@ describe('repo', () => {
     repo.purge({})
     expect(repo.counts().screenshots).toBe(0)
   })
+
+  it('updates dwell time on an existing activity, growing it as the visit continues', () => {
+    repo.ensureSession({ id: 'sess-1' })
+    repo.insertActivity(activity({ dwellMs: 0 }))
+    expect(repo.updateDwell('act-1', 15000).updated).toBe(true)
+    expect(repo.listActivities({}).items[0].dwell_ms).toBe(15000)
+  })
+
+  it('refuses to shrink dwell time, since a stale heartbeat must never undo a newer one', () => {
+    repo.ensureSession({ id: 'sess-1' })
+    repo.insertActivity(activity({ dwellMs: 20000 }))
+    expect(repo.updateDwell('act-1', 5000).updated).toBe(false)
+    expect(repo.listActivities({}).items[0].dwell_ms).toBe(20000)
+  })
+
+  it('reports no-op rather than throwing when the activity id does not exist', () => {
+    expect(repo.updateDwell('does-not-exist', 5000)).toEqual({ updated: false })
+  })
 })

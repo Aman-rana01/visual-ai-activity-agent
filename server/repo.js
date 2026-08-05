@@ -24,6 +24,9 @@ export function createRepo(db) {
       (id, activity_id, sha256, width, height, bytes, redacted_regions, image)
       VALUES (@id, @activityId, @sha256, @width, @height, @bytes, @redactedRegions, @image)`),
     findActivity: db.prepare('SELECT id FROM activities WHERE id = ?'),
+    // Only ever grows dwell time. A heartbeat that arrives out of order (or a
+    // duplicate) must never undo a more recent, larger value.
+    updateDwell: db.prepare('UPDATE activities SET dwell_ms = ? WHERE id = ? AND dwell_ms < ?'),
   }
 
   function where({ since, until, category }) {
@@ -87,6 +90,11 @@ export function createRepo(db) {
 
     insertScreenshot(s) {
       stmt.insertScreenshot.run({ id: randomUUID(), redactedRegions: 0, ...s })
+    },
+
+    updateDwell(id, dwellMs) {
+      const res = stmt.updateDwell.run(dwellMs, id, dwellMs)
+      return { updated: res.changes === 1 }
     },
 
     listActivities({ since, until, category, limit = 100, offset = 0 } = {}) {

@@ -149,3 +149,49 @@ describe('DELETE /api/activities', () => {
     expect((await app.inject({ method: 'DELETE', url: '/api/activities' })).statusCode).toBe(401)
   })
 })
+
+describe('PATCH /api/activities/:id/dwell', () => {
+  it('requires a token', async () => {
+    const res = await app.inject({ method: 'PATCH', url: '/api/activities/a/dwell', payload: { dwellMs: 1000 } })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('grows the stored dwell time, which is how the dashboard total updates without a new capture', async () => {
+    const res = await app.inject({
+      method: 'PATCH', url: '/api/activities/a/dwell', headers: auth, payload: { dwellMs: 90000 },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ updated: true })
+    expect(repo.listActivities({}).items.find(r => r.id === 'a').dwell_ms).toBe(90000)
+  })
+
+  it('ignores an update that would shrink dwell time, so an out-of-order heartbeat cannot undo progress', async () => {
+    const res = await app.inject({
+      method: 'PATCH', url: '/api/activities/a/dwell', headers: auth, payload: { dwellMs: 10 },
+    })
+    expect(res.json()).toEqual({ updated: false })
+    expect(repo.listActivities({}).items.find(r => r.id === 'a').dwell_ms).toBe(60000)
+  })
+
+  it('rejects a negative dwellMs', async () => {
+    const res = await app.inject({
+      method: 'PATCH', url: '/api/activities/a/dwell', headers: auth, payload: { dwellMs: -5 },
+    })
+    expect(res.statusCode).toBe(400)
+  })
+
+  it('rejects a missing or non-numeric dwellMs', async () => {
+    const res = await app.inject({
+      method: 'PATCH', url: '/api/activities/a/dwell', headers: auth, payload: {},
+    })
+    expect(res.statusCode).toBe(400)
+  })
+
+  it('reports updated:false for an unknown id rather than erroring, since heartbeats are best-effort', async () => {
+    const res = await app.inject({
+      method: 'PATCH', url: '/api/activities/does-not-exist/dwell', headers: auth, payload: { dwellMs: 1000 },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ updated: false })
+  })
+})

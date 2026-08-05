@@ -115,7 +115,7 @@ function renderTimeline(items) {
   }
 }
 
-async function refresh() {
+async function refresh({ silent = false } = {}) {
   try {
     const q = sinceParam()
     const [summary, activities] = await Promise.all([
@@ -131,7 +131,11 @@ async function refresh() {
     )
     renderTimeline(activities.items)
   } catch (err) {
-    alert(err.message)
+    // The background poll below runs every few seconds; alerting on every
+    // failure there would be a wall of popups the moment the token is wrong
+    // or the server is briefly down. A manual click still surfaces the error.
+    if (silent) console.warn('dashboard refresh failed:', err.message)
+    else alert(err.message)
   }
 }
 
@@ -156,8 +160,8 @@ async function purge(before, message) {
   refresh()
 }
 
-$('#refresh').addEventListener('click', refresh)
-$('#range').addEventListener('change', refresh)
+$('#refresh').addEventListener('click', () => refresh())
+$('#range').addEventListener('change', () => refresh())
 $('#export-json').addEventListener('click', () => download('/api/export.json', 'activity-export.json'))
 $('#export-csv').addEventListener('click', () => download('/api/export.csv', 'activity-export.csv'))
 $('#purge-old').addEventListener('click', () => purge(
@@ -170,3 +174,10 @@ $('#purge-all').addEventListener('click', () => purge(
 ))
 
 refresh()
+
+// Heartbeats from the extension update dwell time in the background, so the
+// dashboard needs to re-poll on its own to show that — a page you don't touch
+// should still visibly tick upward. Silent, and only once a token is entered.
+setInterval(() => {
+  if (tokenInput.value) refresh({ silent: true })
+}, 15_000)
