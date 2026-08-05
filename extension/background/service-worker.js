@@ -20,6 +20,14 @@ let lastCapture = null
 let pageEnteredAt = Date.now()
 let pendingEvents = []
 
+// The activity row currently "live" on screen. Its dwell_ms grows via
+// heartbeats from startedAt until a new capture supersedes it (new page, or a
+// same-page recapture) — at which point it is simply never updated again and
+// its last heartbeat value stands as final. This is what keeps dwell totals
+// additive across activities instead of double-counting overlapping spans.
+let currentActivity = null
+let isIdle = false
+
 async function settings() {
   const stored = await chrome.storage.local.get('settings')
   return { ...SETTINGS_DEFAULTS, ...(stored.settings ?? {}) }
@@ -73,6 +81,22 @@ async function send(payload) {
   return res.json()
 }
 
+// Best-effort: unlike queued uploads, a missed heartbeat is not worth retrying.
+// The next successful one (or the next full capture) simply reports a bigger
+// number, so nothing is lost beyond a few seconds of precision.
+async function sendDwellUpdate(activityId, dwellMs) {
+  const { backendUrl, ingestToken } = await settings()
+  try {
+    await fetch(`${backendUrl}/api/activities/${activityId}/dwell`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${ingestToken}` },
+      body: JSON.stringify({ dwellMs }),
+    })
+  } catch {
+    // offline or backend down; the next heartbeat self-corrects
+  }
+}
+
 async function flush() {
   await ready
   const { enabled } = await settings()
@@ -84,6 +108,7 @@ async function tick() {
   await ready
   const config = await settings()
   if (!config.enabled) return
+  if (isIdle) return // away time is not dwell time
 
   const tab = await activeTab()
   if (!tab?.id || !tab.url) return
@@ -99,14 +124,30 @@ async function tick() {
   if (!snapshot) return
 
   const now = Date.now()
+  // Measured since the *last capture*, not since the page was entered.
+  // Measuring from arrival means dwellMs stays above the threshold forever
+  // once crossed, so the mutation-score reset aside, dwell-threshold would
+  // re-fire on nearly every tick — a duplicate row every ~20-30s, indefinitely,
+  // for as long as a tab sits open. Measuring from the last capture makes it a
+  // once-every-dwellThresholdMs "still here" signal instead of a runaway loop.
+  const dwellMs = now - (lastCapture?.capturedAt ?? pageEnteredAt)
   const decision = shouldCapture(
     lastCapture,
-    { ...snapshot, dwellMs: now - pageEnteredAt },
+    { ...snapshot, dwellMs },
     config,
     now,
   )
 
   if (!decision.capture) {
+    // Still on the page this activity describes: extend its dwell instead of
+    // leaving it frozen at whatever it was when created.
+    if (
+      currentActivity
+      && currentActivity.origin === snapshot.origin
+      && currentActivity.path === snapshot.path
+    ) {
+      await sendDwellUpdate(currentActivity.id, now - currentActivity.startedAt)
+    }
     await flush()
     return
   }
@@ -149,13 +190,20 @@ async function tick() {
         ts: new Date(now).toISOString(),
         url: snapshot.url,
         title: snapshot.title,
-        dwellMs: now - pageEnteredAt,
+        // Starts at zero deliberately: this row's own dwell begins now and
+        // grows via heartbeats, not "time since the page was first entered"
+        // (which double-counts once a page has already produced a prior row).
+        dwellMs: 0,
         captureReason: decision.reason,
       },
       image,
     },
   })
   pendingEvents = []
+
+  // Whatever was previously "current" is superseded here and simply stops
+  // receiving heartbeats — its last update stands as its final dwell time.
+  currentActivity = { id: activityId, origin: snapshot.origin, path: snapshot.path, startedAt: now }
 
   await chrome.tabs
     .sendMessage(tab.id, { type: 'observer:snapshot', resetMutationScore: true })
@@ -198,8 +246,17 @@ chrome.tabs.onUpdated.addListener((_id, change, tab) => {
 chrome.idle.setDetectionInterval(60)
 chrome.idle.onStateChanged.addListener((state) => {
   recordEvent('idle-state', null, { state })
-  // Time spent away is not time spent on the page.
-  if (state === 'active') pageEnteredAt = Date.now()
+  isIdle = state !== 'active'
+  if (isIdle) {
+    // Stop the live activity's dwell clock right here. Its last heartbeat
+    // value is left alone — it must not grow again once the tab is
+    // unattended, and it must not retroactively lose what it already earned.
+    currentActivity = null
+  } else {
+    // Resuming starts a fresh dwell window. Reusing the pre-idle startedAt
+    // would silently bill the away time as if the user had been watching.
+    pageEnteredAt = Date.now()
+  }
 })
 
 chrome.storage.onChanged.addListener(async (changes) => {
